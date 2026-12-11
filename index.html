@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consultorio Dental - PWA</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0284c7">
+  <!-- Tailwind CSS para diseño adaptable (móvil y PC) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <!-- Notificaciones globales (siempre visible, fuera de las vistas) -->
+  <div class="max-w-7xl w-full mx-auto px-4 pt-4">
+    <div id="notificacion" class="hidden"></div>
+  </div>
+
+  <!-- VISTA DE AUTENTICACIÓN (Login / Registro / Recuperar) -->
+  <div id="view-auth" class="min-h-screen flex items-center justify-center p-4 bg-slate-100">
+    <div class="max-w-md w-full bg-white p-8 rounded-2xl shadow-md border border-slate-200">
+      <div class="text-center mb-6">
+        <h1 class="text-2xl font-bold text-sky-700">🦷 Consultorio Dental</h1>
+        <p class="text-xs text-slate-500 mt-1">Acceso para Dentistas</p>
+      </div>
+
+      <!-- Card Login -->
+      <div id="card-login">
+        <form id="form-login" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Correo Electrónico</label>
+            <input type="email" id="login-email" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="dentista@clinica.com">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Contraseña</label>
+            <input type="password" id="login-password" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="••••••••">
+          </div>
+          <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-medium py-2.5 px-4 rounded-lg text-sm transition shadow-sm">
+            Iniciar Sesión
+          </button>
+        </form>
+        <div class="mt-4 flex justify-between text-xs">
+          <a href="#" id="btn-show-register" class="text-sky-600 hover:underline">Registrarse</a>
+          <a href="#" id="btn-show-recuperar" class="text-slate-500 hover:underline">¿Olvidaste tu contraseña?</a>
+        </div>
+      </div>
+
+      <!-- Card Register (Solo correo y contraseña) -->
+      <div id="card-register" class="hidden">
+        <form id="form-register" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Correo Electrónico</label>
+            <input type="email" id="reg-email" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="dentista@clinica.com">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Contraseña</label>
+            <input type="password" id="reg-password" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="••••••••">
+          </div>
+          <button type="submit" class="w-full bg-slate-900 hover:bg-black text-white font-medium py-2.5 px-4 rounded-lg text-sm transition shadow-sm">
+            Crear Cuenta
+          </button>
+        </form>
+        <div class="mt-4 text-center text-xs">
+          <a href="#" id="btn-show-login" class="text-sky-600 hover:underline">← Volver al Inicio de Sesión</a>
+        </div>
+      </div>
+
+      <!-- Card Recuperar Contraseña -->
+      <div id="card-recuperar" class="hidden">
+        <form id="form-recuperar" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Correo de Recuperación</label>
+            <input type="email" id="rec-email" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="dentista@clinica.com">
+          </div>
+          <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 px-4 rounded-lg text-sm transition shadow-sm">
+            Enviar Instrucciones
+          </button>
+        </form>
+        <div class="mt-4 text-center text-xs">
+          <a href="#" class="btn-show-login text-sky-600 hover:underline">← Volver al Inicio de Sesión</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA PRINCIPAL DE LA PWA (Oculta hasta iniciar sesión) -->
+  <div id="view-app" class="hidden min-h-screen">
+
+    <div class="flex min-h-screen">
+      <!-- Barra lateral del panel (estilo dashboard) -->
+      <aside class="hidden md:flex flex-col w-64 bg-sky-800 text-white shrink-0">
+        <div id="nombre-clinica-sidebar" class="p-4 text-lg font-bold border-b border-sky-700">🦷 Consultorio Dental</div>
+        <nav class="flex-1 px-3 py-4 space-y-1">
+          <button data-target="panel-citas" class="nav-tab w-full text-left bg-sky-700 font-bold px-3 py-2 rounded-lg text-sm transition">📅 Citas</button>
+          <button data-target="panel-pacientes" class="nav-tab w-full text-left hover:bg-sky-700 px-3 py-2 rounded-lg text-sm transition">👥 Pacientes</button>
+          <button data-target="panel-servicios" class="nav-tab w-full text-left hover:bg-sky-700 px-3 py-2 rounded-lg text-sm transition">🦷 Servicios y Precios</button>
+          <button data-target="panel-config" class="nav-tab w-full text-left hover:bg-sky-700 px-3 py-2 rounded-lg text-sm transition">⚙️ Datos del consultorio</button>
+          <button data-target="panel-faqs" class="nav-tab w-full text-left hover:bg-sky-700 px-3 py-2 rounded-lg text-sm transition">🤖 Bot WhatsApp (FAQs)</button>
+          <button data-target="panel-whatsapp" class="nav-tab w-full text-left hover:bg-sky-700 px-3 py-2 rounded-lg text-sm transition">📲 Conectar WhatsApp</button>
+          <button data-target="panel-perfil" class="nav-tab w-full text-left hover:bg-sky-700 px-3 py-2 rounded-lg text-sm transition">👤 Perfil y Seguridad</button>
+        </nav>
+        <div class="p-3 text-xs text-sky-300">Panel de la clínica</div>
+      </aside>
+
+      <!-- Contenido principal -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <header class="bg-sky-600 text-white shadow-md">
+          <div class="px-4 sm:px-6 py-4 flex justify-between items-center gap-2">
+            <button id="btn-menu-movil" class="md:hidden text-white text-2xl leading-none px-1" aria-label="Abrir menú">☰</button>
+            <h1 id="nombre-clinica-barra" class="text-xl font-bold flex-1">🦷 Consultorio Dental PWA</h1>
+            <button id="btn-logout" class="hidden md:block bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs transition">Cerrar Sesión</button>
+          </div>
+        </header>
+
+        <main class="flex-1 w-full p-4 sm:p-6 pb-24 md:pb-6">
+          <div id="panel-citas" class="panel-section w-full">
+
+            <!-- Barra: título + fecha + filtro + botón grande -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+              <h2 class="text-xl font-bold text-sky-700">📅 Citas del Día</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="date" id="filtro-fecha" class="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <select id="filtro-estado" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                  <option value="">Todas</option>
+                  <option value="pendiente">Pendientes</option>
+                  <option value="confirmado">Confirmadas</option>
+                  <option value="cancelado">Canceladas</option>
+                  <option value="no_llegó">No llegó</option>
+                </select>
+                <button id="btn-agendar-cita" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2 px-4 rounded-lg text-sm transition shadow-sm">+ Agendar cita</button>
+              </div>
+            </div>
+
+            <!-- Resumen del día de un vistazo -->
+            <p id="resumen-agenda" class="text-sm text-slate-500 mb-4">Cargando agenda...</p>
+
+            <!-- Formulario para agendar (escondido detrás del botón) -->
+            <div id="form-cita-container" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-6">
+              <h3 class="text-lg font-semibold text-sky-700 mb-4">Agendar Cita</h3>
+              <form id="form-cita" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Seleccionar Paciente</label>
+                  <select id="cita-paciente-id" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white">
+                    <option value="">-- Seleccione paciente --</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Servicio / Tratamiento</label>
+                  <select id="cita-servicio-id" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white">
+                    <option value="">-- Seleccione servicio --</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Fecha</label>
+                  <input type="date" id="cita-fecha" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Hora</label>
+                  <input type="time" id="cita-hora" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div class="md:col-span-2 flex gap-2">
+                  <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 px-6 rounded-lg text-sm transition">
+                    Agendar Cita
+                  </button>
+                  <button type="button" id="btn-cancelar-cita" class="px-4 py-2 border border-slate-300 rounded-lg text-sm text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Tabla de citas del día -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="bg-slate-50 text-left text-xs uppercase text-slate-500 border-b border-slate-200">
+                    <th class="px-4 py-3 font-semibold">Hora</th>
+                    <th class="px-4 py-3 font-semibold">Paciente</th>
+                    <th class="px-4 py-3 font-semibold">Servicio</th>
+                    <th class="px-4 py-3 font-semibold">Estado</th>
+                    <th class="px-4 py-3 font-semibold hidden sm:table-cell">Acciones</th>
+                    <th class="px-4 py-3 font-semibold sm:hidden">Detalles</th>
+                  </tr>
+                </thead>
+                <tbody id="lista-citas-cuerpo">
+                  <tr><td colspan="6" class="px-4 py-4 text-slate-400 text-sm">Cargando agenda...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div> <!-- /panel-citas -->
+
+          <!-- Panel Pacientes (estilo dashboard: barra + tabla) -->
+          <div id="panel-pacientes" class="panel-section hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 class="text-xl font-bold text-sky-700">👥 Pacientes</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-ver-ocultos" class="px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-600 hover:bg-slate-100 transition">Ver ocultos</button>
+                <input type="text" id="buscar-paciente" class="px-3 py-2 border border-slate-300 rounded-lg text-sm w-64" placeholder="Buscar por nombre o teléfono...">
+                <button id="btn-agregar-paciente" class="bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 px-4 rounded-lg text-sm transition">+ Agregar paciente</button>
+              </div>
+            </div>
+
+            <div id="form-paciente-container" class="hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 mb-4 max-w-xl">
+              <h3 class="text-sm font-bold text-slate-700 mb-3">Registrar Paciente Nuevo</h3>
+              <form id="form-paciente" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Nombre Completo *</label>
+                  <input type="text" id="paciente-nombre" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="Ej. Juan Pérez">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Teléfono (WhatsApp) *</label>
+                  <input type="tel" id="paciente-telefono" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="Ej. 5512345678">
+                </div>
+                <p class="text-xs text-slate-400">Los siguientes datos son opcionales, se pueden llenar después en el consultorio.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Fecha de nacimiento (opcional)</label>
+                    <input type="date" id="paciente-fecha-nacimiento" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Correo (opcional)</label>
+                    <input type="email" id="paciente-email" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="paciente@correo.com">
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Alergias (opcional)</label>
+                  <input type="text" id="paciente-alergias" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. Penicilina, látex...">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Enfermedades o medicamentos (opcional)</label>
+                  <input type="text" id="paciente-enfermedades" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. Diabetes, presión alta...">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Motivo de la visita (opcional)</label>
+                  <input type="text" id="paciente-motivo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. Dolor de muela">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Contacto de emergencia (opcional)</label>
+                  <input type="text" id="paciente-emergencia" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Nombre y teléfono">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Dirección (opcional)</label>
+                  <input type="text" id="paciente-direccion" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. Calle, número, colonia">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Notas (opcional)</label>
+                  <input type="text" id="paciente-notas" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Algo que la secretaria deba saber">
+                </div>
+                <div class="flex gap-2">
+                  <button type="submit" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-medium py-2 px-4 rounded-lg text-sm transition">
+                    Guardar Paciente
+                  </button>
+                  <button type="button" id="btn-cancelar-paciente" class="px-4 py-2 border border-slate-300 rounded-lg text-sm text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="flex flex-col xl:flex-row gap-6 items-start">
+              <div class="flex-1 w-full bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead>
+                    <tr class="bg-slate-50 text-left text-xs uppercase text-slate-500 border-b border-slate-200">
+                      <th class="px-4 py-3 font-semibold">Nombre</th>
+                      <th class="px-4 py-3 font-semibold">Teléfono</th>
+                      <th class="px-4 py-3 font-semibold">Citas</th>
+                      <th class="px-4 py-3 font-semibold hidden sm:table-cell">Última cita</th>
+                      <th class="px-4 py-3 font-semibold hidden sm:table-cell">Estado</th>
+                      <th class="px-4 py-3 font-semibold hidden sm:table-cell">Acciones</th>
+                      <th class="px-4 py-3 font-semibold sm:hidden">Detalles</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lista-pacientes">
+                    <tr><td colspan="7" class="px-4 py-4 text-slate-400 text-sm">Cargando pacientes...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- 2. Panel Servicios y Precios (estilo dashboard: barra + tabla, igual que Pacientes y Citas) -->
+          <div id="panel-servicios" class="panel-section hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 class="text-xl font-bold text-sky-700">🦷 Servicios y Precios</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-agregar-servicio" class="bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 px-4 rounded-lg text-sm transition">+ Agregar servicio</button>
+              </div>
+            </div>
+
+            <div id="form-servicio-container" class="hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 mb-4 max-w-xl">
+              <h3 class="text-sm font-bold text-slate-700 mb-3">Agregar Nuevo Servicio</h3>
+              <form id="form-nuevo-servicio" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Nombre del Servicio</label>
+                  <input type="text" id="serv-nombre" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. Limpieza Dental">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Descripción</label>
+                  <input type="text" id="serv-desc" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Breve descripción">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Precio ($)</label>
+                  <input type="number" id="serv-precio" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="350">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Duración (minutos)</label>
+                  <input type="number" id="serv-duracion" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" value="30">
+                </div>
+                <div class="flex gap-2">
+                  <button type="submit" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-medium py-2 px-4 rounded-lg text-sm transition">Guardar Servicio</button>
+                  <button type="button" id="btn-cancelar-servicio" class="px-4 py-2 border border-slate-300 rounded-lg text-sm text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="w-full bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="bg-slate-50 text-left text-xs uppercase text-slate-500 border-b border-slate-200">
+                    <th class="px-4 py-3 font-semibold">Servicio</th>
+                    <th class="px-4 py-3 font-semibold hidden sm:table-cell">Descripción</th>
+                    <th class="px-4 py-3 font-semibold">Precio</th>
+                    <th class="px-4 py-3 font-semibold hidden sm:table-cell">Duración</th>
+                    <th class="px-4 py-3 font-semibold hidden sm:table-cell">Acciones</th>
+                    <th class="px-4 py-3 font-semibold sm:hidden">Detalles</th>
+                  </tr>
+                </thead>
+                <tbody id="lista-servicios-admin">
+                  <tr><td colspan="5" class="px-4 py-4 text-slate-400 text-sm">Cargando servicios...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 3. Panel Datos del consultorio -->
+          <div id="panel-config" class="panel-section hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-semibold text-sky-700 mb-4">⚙️ Datos del consultorio</h2>
+            <p class="text-sm text-slate-500 mb-4">Estos son los datos de tu clínica que el bot les dice a los pacientes por WhatsApp: el nombre, la dirección, los horarios, cómo pueden pagar y el número de WhatsApp. Si cambias algo aquí, el bot lo contesta con el cambio.</p>
+            <form id="form-config-clinica" class="space-y-4 max-w-xl">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Nombre de la Clínica</label>
+                <input type="text" id="conf-nombre" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Consultorio Dental FEGA">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Dirección</label>
+                <input type="text" id="conf-direccion" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Av. Vallarta 1234">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Horarios</label>
+                <input type="text" id="conf-horarios" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Lunes a Viernes 9am - 7pm">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Cómo pagan los pacientes</label>
+                <input type="text" id="conf-pagos" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Efectivo, Tarjeta, Transferencia">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">WhatsApp de la Clínica</label>
+                <input type="tel" id="conf-whatsapp" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. 3312345678">
+                <p class="text-xs text-slate-400 mt-1">Es el número al que le escriben los pacientes y del que salen los recordatorios. Debe ser el mismo que conectas con el QR.</p>
+              </div>
+              <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 px-6 rounded-lg text-sm transition">Guardar datos</button>
+            </form>
+          </div>
+
+          <!-- 4. Panel Bot WhatsApp (organizado en pestañas por flujo) -->
+          <div id="panel-faqs" class="panel-section hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-semibold text-sky-700">🤖 Bot WhatsApp</h2>
+            <p class="text-xs text-slate-500 mb-4">Estas son las respuestas automáticas configuradas para que el bot atienda a los pacientes en WhatsApp.</p>
+            <div class="flex flex-wrap items-center gap-2 mb-4">
+              <button data-tab="bienvenida" class="tab-bot px-4 py-2 rounded-lg text-sm transition bg-white text-sky-700 font-semibold shadow-sm border border-slate-200">Bienvenida</button>
+              <button data-tab="consultorio" class="tab-bot px-4 py-2 rounded-lg text-sm transition bg-slate-200 text-slate-500 hover:bg-slate-100">Preguntas frecuentes</button>
+              <button data-tab="cita" class="tab-bot px-4 py-2 rounded-lg text-sm transition bg-slate-200 text-slate-500 hover:bg-slate-100">Cita (SPIN)</button>
+              <span class="px-4 py-2 rounded-lg text-sm border-2 border-dashed border-slate-300 text-slate-400">+ Agregar flujo</span>
+            </div>
+            <div id="tab-bot-bienvenida">
+            <div class="max-w-2xl mb-4 p-4 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-medium text-slate-700">Bot de WhatsApp</div>
+                <p class="text-xs text-slate-400">Enciende o apaga las respuestas automáticas. Se guarda al dar clic.</p>
+              </div>
+              <button id="btn-bot-toggle" class="shrink-0 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-6 rounded-lg text-sm transition">Encendido</button>
+            </div>
+            <div class="max-w-2xl mb-4 p-4 bg-slate-50 border border-slate-200 rounded-lg">
+              <form id="form-bot-config" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Mensaje de bienvenida del bot</label>
+                  <textarea id="faq-bienvenida" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. ¡Hola! Soy el asistente del consultorio. ¿En qué te ayudo?"></textarea>
+                  <p class="text-xs text-slate-400 mt-1">Es lo primero que el bot contesta cuando un paciente escribe.</p>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Mensaje cuando el bot está apagado</label>
+                  <textarea id="faq-bot-apagado" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. ¡Hola! En este momento no estamos atendiendo, pero en cuanto volvamos te contestamos."></textarea>
+                  <p class="text-xs text-slate-400 mt-1">Lo que recibe el paciente cuando el bot está apagado.</p>
+                </div>
+                <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 px-6 rounded-lg text-sm transition">Guardar mensajes</button>
+              </form>
+            </div>
+            </div>
+            <div id="tab-bot-consultorio" class="hidden">
+            <div class="flex justify-end mb-3">
+              <button id="btn-agregar-faq" class="shrink-0 bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 px-6 rounded-lg text-sm transition">+ Agregar respuesta</button>
+            </div>
+            <div id="form-nueva-faq-contenedor" class="hidden max-w-2xl mb-4 p-4 bg-slate-50 border border-slate-200 rounded-lg">
+              <form id="form-nueva-faq" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Pregunta</label>
+                  <input type="text" id="faq-nueva-pregunta" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. ¿Aceptan seguro dental?">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Respuesta</label>
+                  <textarea id="faq-nueva-respuesta" rows="3" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Escribe lo que el bot debe contestar..."></textarea>
+                </div>
+                <div class="flex gap-2">
+                  <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 px-6 rounded-lg text-sm transition">Guardar respuesta</button>
+                  <button type="button" id="btn-cancelar-nueva-faq" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium py-2 px-4 rounded-lg text-sm transition">Cancelar</button>
+                </div>
+              </form>
+            </div>
+            <div id="lista-faqs-admin" class="space-y-3 max-w-2xl">
+              <div class="text-slate-400 text-sm">Cargando FAQs...</div>
+            </div>
+            </div>
+            <div id="tab-bot-cita" class="hidden">
+            <div class="max-w-2xl">
+              <h3 class="text-lg font-semibold text-sky-700 mb-1">💬 Preguntas del bot cuando alguien quiere cita</h3>
+              <p class="text-xs text-slate-500 mb-4">Estas son las preguntas que el bot hace para registrar al paciente. Cambia las palabras, los pasos siguen iguales.</p>
+              <div id="spin-list" class="space-y-3">
+                <div class="text-slate-400 text-sm">Cargando preguntas...</div>
+              </div>
+            </div>
+            </div>
+          </div>
+
+          <!-- 5. Panel WhatsApp Conectar QR -->
+          <div id="panel-whatsapp" class="panel-section hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-semibold text-sky-700 mb-4">📲 Conectar WhatsApp con QR</h2>
+            <p class="text-xs text-slate-500 mb-4">Vincula el número de tu consultorio escaneando el código QR directamente desde la PWA sin usar terminal.</p>
+            <button id="btn-generar-qr-evo" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 px-6 rounded-lg text-sm transition mb-4">Generar / Mostrar Código QR</button>
+            <div id="evolution-qr-container" class="p-4 border border-slate-200 rounded-xl max-w-sm text-center bg-slate-50">
+              <div class="text-slate-400 text-xs">Haz clic en el botón superior para conectar.</div>
+            </div>
+          </div>
+
+          <!-- 6. Panel Perfil y Seguridad -->
+          <div id="panel-perfil" class="panel-section hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-semibold text-sky-700 mb-4">👤 Perfil y Seguridad del Dentista</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <h3 class="text-sm font-bold text-slate-700 mb-3">Datos del Dentista</h3>
+                <div class="space-y-4">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Nombre del Dentista</label>
+                    <input type="text" id="perfil-nombre" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. Dra. Ana López">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Correo Electrónico</label>
+                    <input type="email" id="perfil-email" disabled class="w-full px-3 py-2 border border-slate-200 bg-slate-50 rounded-lg text-sm text-slate-500">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Teléfono de contacto de la oficina</label>
+                    <input type="tel" id="perfil-telefono" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. 3312345678">
+                    <p class="text-xs text-slate-400 mt-1">Número de la oficina, solo para llamadas (no tiene WhatsApp). Cuando el bot no sabe una respuesta, le dice al paciente que llame a este número. También sirve para avisarte si algo falla con tu cuenta.</p>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-slate-700 mb-3">Cambiar Contraseña</h3>
+                <form id="form-cambiar-password" class="space-y-4">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Nueva Contraseña</label>
+                    <input type="password" id="nuevo-password" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="••••••••">
+                  </div>
+                  <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 px-6 rounded-lg text-sm transition">Actualizar Contraseña</button>
+                </form>
+              </div>
+            </div>
+            <div class="mt-8">
+              <h3 class="text-sm font-bold text-slate-700 mb-1">Datos para facturación</h3>
+              <p class="text-xs text-slate-500 mb-3">Son los datos que van en tu factura. Solo los ves tú, los pacientes no.</p>
+              <div class="space-y-4 max-w-xl">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Razón social</label>
+                  <input type="text" id="fac-razon-social" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. Consultorio Dental Rivera S.A. de C.V.">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">RFC</label>
+                  <input type="text" id="fac-rfc" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. RIVE800101ABC" maxlength="13">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Régimen fiscal</label>
+                  <select id="fac-regimen" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+                    <option value="">Elige tu régimen fiscal</option>
+                    <option value="resico">Régimen Simplificado de Confianza (RESICO)</option>
+                    <option value="persona_fisica">Persona Física con Actividad Empresarial</option>
+                    <option value="persona_moral">Persona Moral (Régimen General)</option>
+                    <option value="otro">Otro</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Código postal fiscal</label>
+                  <input type="text" id="fac-cp" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. 44100" maxlength="5">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Correo para facturas</label>
+                  <input type="email" id="fac-correo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej. facturas@tuconsultorio.com">
+                </div>
+              </div>
+            </div>
+            <div class="mt-8">
+              <h3 class="text-sm font-bold text-slate-700 mb-1">Cómo pagas la aplicación</h3>
+              <p class="text-xs text-slate-500 mb-3">El mes de prueba es gratis, no se cobra nada. Aquí solo eliges cómo vas a pagar cuando se acabe la prueba.</p>
+              <form id="form-metodo-pago" class="space-y-4 max-w-xl">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">¿Cómo vas a pagar?</label>
+                  <select id="metodo-pago" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+                    <option value="">Elige cómo vas a pagar</option>
+                    <option value="tarjeta">Tarjeta</option>
+                    <option value="spei">Transferencia SPEI</option>
+                    <option value="oxxo">Oxxo</option>
+                  </select>
+                  <p class="text-xs text-slate-400 mt-1">La tarjeta se registra de forma segura con Stripe cuando se acabe la prueba. Aquí nunca se escribe el número de la tarjeta.</p>
+                </div>
+                <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 px-6 rounded-lg text-sm transition">Guardar todo</button>
+              </form>
+            </div>
+          </div>
+        </main>
+
+        <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-auto">
+          Consultorio Dental PWA &copy; 2026
+        </footer>
+      </div>
+    </div>
+
+    <!-- Menú de abajo solo para celular (como WhatsApp) -->
+    <nav id="nav-movil" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-[0_-2px_10px_rgba(0,0,0,0.08)]">
+      <div class="flex justify-around">
+        <button data-target="panel-citas" class="nav-movil flex-1 flex flex-col items-center py-2 text-xs text-sky-600 font-bold"><span class="text-xl leading-none">📅</span>Citas</button>
+        <button data-target="panel-pacientes" class="nav-movil flex-1 flex flex-col items-center py-2 text-xs text-slate-500"><span class="text-xl leading-none">👥</span>Pacientes</button>
+        <button data-target="panel-servicios" class="nav-movil flex-1 flex flex-col items-center py-2 text-xs text-slate-500"><span class="text-xl leading-none">🦷</span>Servicios</button>
+        <button data-target="panel-faqs" class="nav-movil flex-1 flex flex-col items-center py-2 text-xs text-slate-500"><span class="text-xl leading-none">🤖</span>Bot</button>
+        <button id="btn-menu-tu" class="flex-1 flex flex-col items-center py-2 text-xs text-slate-500"><span class="text-xl leading-none">👤</span>Tú</button>
+      </div>
+    </nav>
+
+    <!-- Hoja del botón Tú: lo que se usa poco -->
+    <div id="fondo-menu-tu" class="md:hidden hidden fixed inset-0 bg-black bg-opacity-50 z-40"></div>
+    <div id="menu-tu" class="md:hidden hidden fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-2xl shadow-xl p-4">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="text-lg font-bold text-sky-700">Tú</h3>
+        <button id="btn-cerrar-menu-tu" class="text-slate-400 hover:text-slate-700 font-bold px-2 text-xl leading-none">&times;</button>
+      </div>
+      <button data-target="panel-config" class="nav-movil w-full text-left px-3 py-3 rounded-lg text-sm hover:bg-slate-100">⚙️ Datos del consultorio</button>
+      <button data-target="panel-whatsapp" class="nav-movil w-full text-left px-3 py-3 rounded-lg text-sm hover:bg-slate-100">📲 Conectar WhatsApp</button>
+      <button data-target="panel-perfil" class="nav-movil w-full text-left px-3 py-3 rounded-lg text-sm hover:bg-slate-100">👤 Perfil y Seguridad</button>
+      <button id="btn-logout-tu" class="w-full text-left px-3 py-3 rounded-lg text-sm text-rose-600 hover:bg-rose-50">🚪 Cerrar Sesión</button>
+    </div>
+
+    <!-- Menú hamburguesa: se abre desde la derecha (como Facebook) -->
+    <div id="fondo-menu-movil" class="md:hidden hidden fixed inset-0 bg-black bg-opacity-50 z-40"></div>
+    <aside id="menu-movil" class="md:hidden hidden fixed top-0 left-0 bottom-0 z-50 w-72 max-w-[85vw] bg-white shadow-xl flex flex-col">
+      <div class="flex justify-between items-center p-4 border-b border-slate-200">
+        <span id="nombre-clinica-menu" class="font-bold text-sky-700">🦷 Consultorio Dental</span>
+        <button id="btn-cerrar-menu-movil" class="text-slate-400 hover:text-slate-700 font-bold px-2 text-xl leading-none">&times;</button>
+      </div>
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <button data-target="panel-citas" class="nav-movil w-full text-left px-3 py-2.5 rounded-lg text-sm hover:bg-slate-100">📅 Citas</button>
+        <button data-target="panel-pacientes" class="nav-movil w-full text-left px-3 py-2.5 rounded-lg text-sm hover:bg-slate-100">👥 Pacientes</button>
+        <button data-target="panel-servicios" class="nav-movil w-full text-left px-3 py-2.5 rounded-lg text-sm hover:bg-slate-100">🦷 Servicios y Precios</button>
+        <button data-target="panel-config" class="nav-movil w-full text-left px-3 py-2.5 rounded-lg text-sm hover:bg-slate-100">⚙️ Datos del consultorio</button>
+        <button data-target="panel-faqs" class="nav-movil w-full text-left px-3 py-2.5 rounded-lg text-sm hover:bg-slate-100">🤖 Bot WhatsApp (FAQs)</button>
+        <button data-target="panel-whatsapp" class="nav-movil w-full text-left px-3 py-2.5 rounded-lg text-sm hover:bg-slate-100">📲 Conectar WhatsApp</button>
+        <button data-target="panel-perfil" class="nav-movil w-full text-left px-3 py-2.5 rounded-lg text-sm hover:bg-slate-100">👤 Perfil y Seguridad</button>
+      </nav>
+      <div class="p-3 border-t border-slate-200">
+        <button id="btn-logout-menu" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-rose-600 hover:bg-rose-50">🚪 Cerrar Sesión</button>
+      </div>
+    </aside>
+  <!-- Pop-up con el detalle de la cita -->
+  <div id="modal-cita" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex justify-between items-start mb-4">
+        <h3 class="text-lg font-bold text-sky-700">📋 Detalle de Cita</h3>
+        <button id="btn-cerrar-modal-cita" class="text-slate-400 hover:text-slate-700 font-bold px-2 text-xl leading-none">&times;</button>
+      </div>
+      <div id="modal-cita-contenido"></div>
+    </div>
+  </div>
+
+  <!-- Pop-up con la ficha completa del paciente -->
+  <div id="modal-paciente" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex justify-between items-start mb-4">
+        <h3 class="text-lg font-bold text-sky-700">📋 Ficha del Paciente</h3>
+        <button id="btn-cerrar-modal-paciente" class="text-slate-400 hover:text-slate-700 font-bold px-2 text-xl leading-none">&times;</button>
+      </div>
+      <div id="modal-paciente-contenido"></div>
+    </div>
+  </div>
+
+  <!-- Pop-up para editar una respuesta del bot -->
+  <div id="modal-faq" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex justify-between items-start mb-4">
+        <h3 class="text-lg font-bold text-sky-700">🤖 Editar respuesta del bot</h3>
+        <button id="btn-cerrar-modal-faq" class="text-slate-400 hover:text-slate-700 font-bold px-2 text-xl leading-none">&times;</button>
+      </div>
+      <div id="modal-faq-contenido"></div>
+    </div>
+  </div>
+
+  <!-- Pop-up para editar una pregunta SPIN del bot -->
+  <div id="modal-spin" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex justify-between items-start mb-4">
+        <h3 class="text-lg font-bold text-sky-700">💬 Editar pregunta del bot</h3>
+        <button id="btn-cerrar-modal-spin" class="text-slate-400 hover:text-slate-700 font-bold px-2 text-xl leading-none">&times;</button>
+      </div>
+      <form id="form-editar-spin" class="space-y-4">
+        <input type="hidden" id="spin-editar-paso">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" id="spin-editar-label">Pregunta</label>
+          <textarea id="spin-editar-pregunta" rows="3" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></textarea>
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 px-6 rounded-lg text-sm transition">Guardar</button>
+          <button type="button" id="btn-cancelar-modal-spin" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium py-2 px-4 rounded-lg text-sm transition">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pop-up para editar un servicio -->
+  <div id="modal-servicio" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex justify-between items-start mb-4">
+        <h3 class="text-lg font-bold text-sky-700">🦷 Editar servicio</h3>
+        <button id="btn-cerrar-modal-servicio" class="text-slate-400 hover:text-slate-700 font-bold px-2 text-xl leading-none">&times;</button>
+      </div>
+      <div id="modal-servicio-contenido"></div>
+    </div>
+  </div>
+
+  <!-- Pop-up con el detalle del servicio (celular) -->
+  <div id="modal-detalle-servicio" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex justify-between items-start mb-4">
+        <h3 class="text-lg font-bold text-sky-700">🦷 Detalle del servicio</h3>
+        <button id="btn-cerrar-modal-detalle-servicio" class="text-slate-400 hover:text-slate-700 font-bold px-2 text-xl leading-none">&times;</button>
+      </div>
+      <div id="modal-detalle-servicio-contenido"></div>
+    </div>
+  </div>
+
+  </div> <!-- /view-app -->
+
+  <!-- Registro del Service Worker y Script Principal -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(reg => console.log('ServiceWorker registrado:', reg.scope))
+          .catch(err => console.log('Error ServiceWorker:', err));
+      });
+    }
+  </script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
