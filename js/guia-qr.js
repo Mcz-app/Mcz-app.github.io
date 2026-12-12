@@ -78,8 +78,10 @@ export function inicializarGuiaQr() {
       ${PESTANAS.map((p, i) => `
         <div data-guia-cuerpo="${p.id}" class="${i === 0 ? '' : 'hidden'} text-slate-700">${p.cuerpo}</div>`).join('')}
     </div>`;
-  const vista = document.getElementById('view-app');
-  if (vista) vista.appendChild(seccion);
+  // Va junto a las demás secciones, dentro del área de trabajo,
+  // no al final de la página.
+  const referencia = document.querySelector('.panel-section');
+  if (referencia && referencia.parentElement) referencia.parentElement.appendChild(seccion);
 
   seccion.querySelectorAll('[data-guia-tab]').forEach((b) => b.addEventListener('click', () => {
     seccion.querySelectorAll('[data-guia-tab]').forEach((x) => {
@@ -128,3 +130,4 @@ async function cargarQrPropio() {
     img.classList.remove('hidden');
   }
 }
+
