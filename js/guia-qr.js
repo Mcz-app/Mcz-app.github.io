@@ -94,17 +94,24 @@ export function inicializarGuiaQr() {
     if (b.dataset.guiaTab === 'traer') cargarQrPropio();
   }));
 
-  // Entrada en el menú, debajo de Perfil y Seguridad, con el mismo estilo.
-  const tabs = document.querySelectorAll('.nav-tab');
-  const ultimo = tabs[tabs.length - 1];
-  if (ultimo) {
+  // Entrada en los dos menús (PC y celular), debajo de Perfil y Seguridad,
+  // con el mismo estilo de cada menú. Antes solo se agregaba al menú de PC
+  // y en la PWA no se veía.
+  const agregarEntrada = (ultimo) => {
+    if (!ultimo) return;
     const item = ultimo.cloneNode(true);
     item.setAttribute('data-target', 'panel-guia-qr');
     item.removeAttribute('id');
     item.innerHTML = '📷 Guía QR';
     item.classList.remove('bg-sky-700', 'font-bold');
     ultimo.after(item);
-  }
+  };
+  const menuMovil = document.getElementById('menu-movil');
+  const tabsMovil = menuMovil ? menuMovil.querySelectorAll('.nav-tab') : [];
+  agregarEntrada(tabsMovil[tabsMovil.length - 1]);
+  const tabsPc = [...document.querySelectorAll('.nav-tab')]
+    .filter((t) => !menuMovil || !menuMovil.contains(t));
+  agregarEntrada(tabsPc[tabsPc.length - 1]);
 }
 
 async function cargarQrPropio() {
@@ -130,4 +137,3 @@ async function cargarQrPropio() {
     img.classList.remove('hidden');
   }
 }
-
