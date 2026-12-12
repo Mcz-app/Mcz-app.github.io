@@ -1,11 +1,59 @@
 // ==========================================
-// aviso-vencimiento.js — AVISO DE BOT APAGADO
+// aviso-vencimiento.js — CLÍNICA VENCIDA: SOLO VER + POP-UP DE MARKETING
 // Estrategia DentaBook: si venció la prueba o el mes pagado, el bot
-// se apaga pero el dentista sigue entrando a su panel. Aquí ve el
-// aviso persuasivo con lo que pierde y cómo reactivar.
+// se apaga pero la dentista sigue entrando a ver lo suyo. No puede
+// agregar, modificar, borrar ni ver detalles: al intentar cualquier
+// acción salta el pop-up de reactivación.
 // ==========================================
 import { supabase } from './config.js';
 import { obtenerClinicaId } from './clinica.js';
+
+let vencida = false;
+
+function mostrarPopupReactivar() {
+  if (document.getElementById('popup-reactivar')) return;
+  const fondo = document.createElement('div');
+  fondo.id = 'popup-reactivar';
+  fondo.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4';
+  fondo.innerHTML = `
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-sky-700 text-white px-6 py-5">
+        <div class="text-xl font-bold">Tu bot de WhatsApp está apagado</div>
+        <div class="text-sm text-sky-100 mt-1">Tus pacientes y tus citas siguen aquí, esperándote.</div>
+      </div>
+      <div class="px-6 py-5 text-slate-700">
+        <p class="mb-3">Reactiva tu cuenta y vuelve a trabajar hoy mismo:</p>
+        <ul class="text-sm space-y-1 mb-4">
+          <li>✓ Citas agendadas solas por WhatsApp</li>
+          <li>✓ Recordatorios automáticos a tus pacientes</li>
+          <li>✓ Agregar, editar y ver detalles sin límites</li>
+        </ul>
+        <button id="popup-reactivar-cerrar" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl">
+          Quiero reactivar mi cuenta
+        </button>
+        <button id="popup-reactivar-ahora-no" class="w-full text-slate-500 text-sm py-2 mt-1">
+          Ahora no, solo quiero ver
+        </button>
+      </div>
+    </div>`;
+  document.body.appendChild(fondo);
+  const cerrar = () => fondo.remove();
+  fondo.querySelector('#popup-reactivar-cerrar').addEventListener('click', cerrar);
+  fondo.querySelector('#popup-reactivar-ahora-no').addEventListener('click', cerrar);
+  fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
+}
+
+// Botón del bot: apagado y deshabilitado mientras esté vencida.
+function apagarInterruptorBot() {
+  document.querySelectorAll('button').forEach((b) => {
+    if (b.textContent.trim() === 'Encendido') {
+      b.textContent = 'Apagado';
+      b.disabled = true;
+      b.classList.remove('bg-emerald-600', 'bg-green-600');
+      b.classList.add('bg-slate-400', 'cursor-not-allowed');
+    }
+  });
+}
 
 export async function mostrarAvisoVencimiento() {
   const clinicaId = await obtenerClinicaId();
@@ -17,7 +65,7 @@ export async function mostrarAvisoVencimiento() {
     .maybeSingle();
   if (!clinica) return;
   const vencimiento = clinica.estado === 'activa' ? clinica.fecha_vencimiento : clinica.fin_prueba_gratis;
-  const vencida = vencimiento && new Date(vencimiento).getTime() < Date.now();
+  vencida = !!(vencimiento && new Date(vencimiento).getTime() < Date.now());
   let aviso = document.getElementById('aviso-vencimiento');
   if (!vencida) { if (aviso) aviso.remove(); return; }
   if (!aviso) {
@@ -28,7 +76,27 @@ export async function mostrarAvisoVencimiento() {
     if (vista) vista.prepend(aviso);
   }
   aviso.innerHTML = `<strong>Tu bot de WhatsApp está apagado.</strong>
-    Tus pacientes y tus citas siguen aquí, pero ya no se agendan citas
-    ni salen recordatorios automáticos. Reactiva tu cuenta pagando tu
-    mensualidad y tu bot vuelve a trabajar hoy mismo.`;
+    Puedes ver tus pacientes y tus citas. Para volver a trabajar,
+    reactiva tu cuenta pagando tu mensualidad.`;
+
+  apagarInterruptorBot();
+  setInterval(apagarInterruptorBot, 1500);
+
+  // Cualquier acción (agregar, editar, eliminar, ver detalles, guardar,
+  // encender el bot) salta el pop-up. Navegar y cerrar sesión sí se puede.
+  document.addEventListener('click', (e) => {
+    if (!vencida) return;
+    const boton = e.target.closest('button, a');
+    if (!boton) return;
+    if (boton.closest('#popup-reactivar')) return;
+    const texto = boton.textContent.trim().toLowerCase();
+    const permitido = ['cerrar sesión', 'citas', 'pacientes', 'servicios y precios',
+      'datos del consultorio', 'bot whatsapp (faqs)', 'conectar whatsapp',
+      'perfil y seguridad', 'bienvenida', 'preguntas frecuentes', 'cita (spin)'];
+    if (permitido.some((p) => texto === p)) return;
+    if (boton.classList.contains('nav-tab') || boton.classList.contains('nav-movil')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    mostrarPopupReactivar();
+  }, true);
 }
