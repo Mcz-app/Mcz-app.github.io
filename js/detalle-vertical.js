@@ -13,6 +13,13 @@ export function inicializarDetalleVertical() {
   if (!tarjeta) return;
 
   let filaDetalle = null;
+  let filaActual = null;
+  // La fila que se despliega es la del paciente al que se dio clic,
+  // no la primera ni la seleccionada antes.
+  document.addEventListener('click', (e) => {
+    const fila = e.target.closest('#lista-pacientes .paciente-row');
+    if (fila) filaActual = fila;
+  }, true);
 
   const cerrarDetalle = () => {
     if (filaDetalle) { filaDetalle.remove(); filaDetalle = null; }
@@ -21,8 +28,7 @@ export function inicializarDetalleVertical() {
   };
 
   const desplegar = () => {
-    const fila = document.querySelector('#lista-pacientes .paciente-row.bg-sky-100')
-      || document.querySelector('#lista-pacientes .paciente-row');
+    const fila = filaActual || document.querySelector('#lista-pacientes .paciente-row');
     if (!fila) return;
     if (filaDetalle) filaDetalle.remove();
     filaDetalle = document.createElement('tr');
@@ -47,3 +53,4 @@ export function inicializarDetalleVertical() {
   const btnCerrar = document.getElementById('btn-cerrar-modal-paciente');
   if (btnCerrar) btnCerrar.addEventListener('click', cerrarDetalle);
 }
+
