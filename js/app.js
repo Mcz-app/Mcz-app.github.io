@@ -145,7 +145,3 @@ document.addEventListener('DOMContentLoaded', () => {
     mostrarAvisoVencimiento();
   });
 });
-
-  const btnCerrar = document.getElementById('btn-cerrar-modal-paciente');
-  if (btnCerrar) btnCerrar.addEventListener('click', cerrarDetalle);
-}
