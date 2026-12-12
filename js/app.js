@@ -1,48 +1,150 @@
 // ==========================================
-// detalle-vertical.js — FICHA DEL PACIENTE EN VERTICAL, SIN POP-UP
-// Cuando la ficha del paciente se abre, en vez de mostrarse como
-// ventanita flotante se despliega hacia abajo en la misma tabla,
-// como en el super-admin. Todas sus acciones siguen funcionando.
+// app.js — ENTRADA DEL PANEL (chiquito)
+// Solo: menú de navegación + arranque.
+// Cada sección vive en su propio archivo.
 // ==========================================
+import { supabase } from './config.js';
+import { obtenerClinicaId } from './clinica.js';
+import { inicializarAutenticacion, verificarSesionActual } from './auth.js';
+import { inicializarCitas } from './citas.js';
+import { inicializarPanelPacientes } from './pacientes.js';
+import { cargarPanelServicios } from './servicios.js';
+import { cargarPanelConfiguracion } from './configuracion.js';
+import { cargarPanelFaqs } from './bot.js';
+import { cargarPanelWhatsApp } from './conectar-whatsapp.js';
+import { cargarPanelPerfil } from './perfil.js';
+import { mostrarAvisoVencimiento } from './aviso-vencimiento.js';
+import { inicializarGuiaQr } from './guia-qr.js';
+import { inicializarDetalleVertical } from './detalle-vertical.js';
 
-export function inicializarDetalleVertical() {
-  const modal = document.getElementById('modal-paciente');
-  if (!modal || modal.dataset.vertical) return;
-  modal.dataset.vertical = 'true';
-  const tarjeta = modal.firstElementChild;
-  if (!tarjeta) return;
+// Pone el nombre de LA clínica en el encabezado del panel.
+export async function aplicarNombreClinica() {
+  const clinicaId = await obtenerClinicaId();
+  let nombre = 'Consultorio Dental';
+  if (clinicaId) {
+    const { data } = await supabase.from('configuracion_clinica').select('nombre_clinica').eq('clinica_id', clinicaId).maybeSingle();
+    if (data && data.nombre_clinica) {
+      nombre = data.nombre_clinica;
+    } else {
+      const { data: clinica } = await supabase.from('clinicas').select('nombre_clinica').eq('id', clinicaId).maybeSingle();
+      if (clinica && clinica.nombre_clinica) nombre = clinica.nombre_clinica;
+    }
+  }
+  const sidebar = document.getElementById('nombre-clinica-sidebar');
+  if (sidebar) sidebar.textContent = '🦷 ' + nombre;
+  const barra = document.getElementById('nombre-clinica-barra');
+  if (barra) barra.textContent = '🦷 ' + nombre;
+  const menu = document.getElementById('nombre-clinica-menu');
+  if (menu) menu.textContent = '🦷 ' + nombre;
+  document.title = nombre + ' - PWA';
+}
 
-  let filaDetalle = null;
+// Cierra la hoja Tú y el menú hamburguesa (solo existen en celular).
+export function cerrarMenusMovil() {
+  const tu = document.getElementById('menu-tu');
+  if (tu) tu.classList.add('hidden');
+  const fondoTu = document.getElementById('fondo-menu-tu');
+  if (fondoTu) fondoTu.classList.add('hidden');
+  const menu = document.getElementById('menu-movil');
+  if (menu) menu.classList.add('hidden');
+  const fondoMenu = document.getElementById('fondo-menu-movil');
+  if (fondoMenu) fondoMenu.classList.add('hidden');
+}
 
-  const cerrarDetalle = () => {
-    if (filaDetalle) { filaDetalle.remove(); filaDetalle = null; }
-    if (tarjeta.parentElement !== modal) modal.appendChild(tarjeta);
-    modal.classList.add('hidden');
+// Muestra una sección y marca cuál botón de abajo está activo.
+export function mostrarSeccion(targetId) {
+  const panels = document.querySelectorAll('.panel-section');
+  panels.forEach(p => p.classList.add('hidden'));
+  const activePanel = document.getElementById(targetId);
+  if (activePanel) activePanel.classList.remove('hidden');
+  if (targetId === 'panel-citas') inicializarCitas();
+  if (targetId === 'panel-pacientes') inicializarPanelPacientes();
+  if (targetId === 'panel-servicios') cargarPanelServicios();
+  if (targetId === 'panel-config') cargarPanelConfiguracion();
+  if (targetId === 'panel-faqs') cargarPanelFaqs();
+  if (targetId === 'panel-whatsapp') cargarPanelWhatsApp();
+  if (targetId === 'panel-perfil') cargarPanelPerfil();
+  document.querySelectorAll('#nav-movil .nav-movil').forEach(b => {
+    const activo = b.getAttribute('data-target') === targetId;
+    b.classList.toggle('text-sky-600', activo);
+    b.classList.toggle('font-bold', activo);
+    b.classList.toggle('text-slate-500', !activo);
+  });
+  cerrarMenusMovil();
+}
+
+export function inicializarNavegacionPaneles() {
+  const tabs = document.querySelectorAll('.nav-tab');
+  tabs.forEach(tab => {
+    tab.onclick = (e) => {
+      e.preventDefault();
+      const targetId = tab.getAttribute('data-target');
+      tabs.forEach(t => t.classList.remove('bg-sky-700', 'font-bold'));
+      tab.classList.add('bg-sky-700', 'font-bold');
+      mostrarSeccion(targetId);
+    };
+  });
+  document.querySelectorAll('.nav-movil').forEach(btn => {
+    btn.onclick = (e) => {
+      e.preventDefault();
+      mostrarSeccion(btn.getAttribute('data-target'));
+    };
+  });
+}
+
+// Botones que abren y cierran los menús del celular.
+export function inicializarMenusMovil() {
+  const btnTu = document.getElementById('btn-menu-tu');
+  if (btnTu) btnTu.onclick = () => {
+    document.getElementById('menu-tu')?.classList.remove('hidden');
+    document.getElementById('fondo-menu-tu')?.classList.remove('hidden');
   };
-
-  const desplegar = () => {
-    const fila = document.querySelector('#lista-pacientes .paciente-row.bg-sky-100')
-      || document.querySelector('#lista-pacientes .paciente-row');
-    if (!fila) return;
-    if (filaDetalle) filaDetalle.remove();
-    filaDetalle = document.createElement('tr');
-    filaDetalle.className = 'fila-detalle-paciente';
-    const celda = document.createElement('td');
-    celda.colSpan = fila.children.length;
-    celda.className = 'bg-sky-50 p-4';
-    tarjeta.classList.remove('max-h-[90vh]', 'overflow-y-auto');
-    tarjeta.style.maxWidth = 'none';
-    tarjeta.style.width = '100%';
-    celda.appendChild(tarjeta);
-    filaDetalle.appendChild(celda);
-    fila.after(filaDetalle);
-    modal.classList.add('hidden');
-    filaDetalle.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const btnCerrarTu = document.getElementById('btn-cerrar-menu-tu');
+  if (btnCerrarTu) btnCerrarTu.onclick = cerrarMenusMovil;
+  const fondoTu = document.getElementById('fondo-menu-tu');
+  if (fondoTu) fondoTu.onclick = cerrarMenusMovil;
+  const btnMenu = document.getElementById('btn-menu-movil');
+  if (btnMenu) btnMenu.onclick = () => {
+    document.getElementById('menu-movil')?.classList.remove('hidden');
+    document.getElementById('fondo-menu-movil')?.classList.remove('hidden');
   };
+  const btnCerrarMenu = document.getElementById('btn-cerrar-menu-movil');
+  if (btnCerrarMenu) btnCerrarMenu.onclick = cerrarMenusMovil;
+  const fondoMenu = document.getElementById('fondo-menu-movil');
+  if (fondoMenu) fondoMenu.onclick = cerrarMenusMovil;
+  const salir = () => document.getElementById('btn-logout')?.click();
+  const btnLogoutTu = document.getElementById('btn-logout-tu');
+  if (btnLogoutTu) btnLogoutTu.onclick = salir;
+  const btnLogoutMenu = document.getElementById('btn-logout-menu');
+  if (btnLogoutMenu) btnLogoutMenu.onclick = salir;
+}
 
-  new MutationObserver(() => {
-    if (!modal.classList.contains('hidden')) desplegar();
-  }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+// Inicialización general al cargar la PWA
+document.addEventListener('DOMContentLoaded', () => {
+  const viewAuth = document.getElementById('view-auth');
+  const viewApp = document.getElementById('view-app');
+  inicializarMenusMovil();
+  verificarSesionActual((user) => {
+    if (viewAuth) viewAuth.classList.add('hidden');
+    if (viewApp) viewApp.classList.remove('hidden');
+    inicializarGuiaQr();
+    inicializarDetalleVertical();
+    inicializarNavegacionPaneles();
+    inicializarCitas();
+    aplicarNombreClinica();
+    mostrarAvisoVencimiento();
+  });
+  inicializarAutenticacion((user) => {
+    if (viewAuth) viewAuth.classList.add('hidden');
+    if (viewApp) viewApp.classList.remove('hidden');
+    inicializarGuiaQr();
+    inicializarDetalleVertical();
+    inicializarNavegacionPaneles();
+    inicializarCitas();
+    aplicarNombreClinica();
+    mostrarAvisoVencimiento();
+  });
+});
 
   const btnCerrar = document.getElementById('btn-cerrar-modal-paciente');
   if (btnCerrar) btnCerrar.addEventListener('click', cerrarDetalle);
