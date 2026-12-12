@@ -95,8 +95,9 @@ export function inicializarGuiaQr() {
   }));
 
   // Entrada en los dos menús (PC y celular), debajo de Perfil y Seguridad,
-  // con el mismo estilo de cada menú. Antes solo se agregaba al menú de PC
-  // y en la PWA no se veía.
+  // con el mismo estilo de cada menú. Ojo: el menú de PC usa la clase
+  // nav-tab y el del celular usa nav-movil; por eso antes no se veía en
+  // la PWA.
   const agregarEntrada = (ultimo) => {
     if (!ultimo) return;
     const item = ultimo.cloneNode(true);
@@ -107,10 +108,9 @@ export function inicializarGuiaQr() {
     ultimo.after(item);
   };
   const menuMovil = document.getElementById('menu-movil');
-  const tabsMovil = menuMovil ? menuMovil.querySelectorAll('.nav-tab') : [];
+  const tabsMovil = menuMovil ? menuMovil.querySelectorAll('.nav-movil') : [];
   agregarEntrada(tabsMovil[tabsMovil.length - 1]);
-  const tabsPc = [...document.querySelectorAll('.nav-tab')]
-    .filter((t) => !menuMovil || !menuMovil.contains(t));
+  const tabsPc = document.querySelectorAll('.nav-tab');
   agregarEntrada(tabsPc[tabsPc.length - 1]);
 }
 
