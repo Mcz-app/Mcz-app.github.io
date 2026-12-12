@@ -87,7 +87,9 @@ export async function mostrarAvisoVencimiento() {
     const texto = boton.textContent.trim().toLowerCase();
     const permitido = ['cerrar sesión', 'citas', 'pacientes', 'servicios y precios',
       'datos del consultorio', 'bot whatsapp (faqs)', 'conectar whatsapp',
-      'perfil y seguridad', 'bienvenida', 'preguntas frecuentes', 'cita (spin)'];
+      'perfil y seguridad', 'bienvenida', 'preguntas frecuentes', 'cita (spin)',
+      '📷 guía qr', '1. cómo activar tu bot', '2. cómo traer pacientes a tu bot',
+      '3. cómo interactúa tu paciente'];
     if (permitido.some((p) => texto === p)) return;
     if (boton.classList.contains('nav-tab') || boton.classList.contains('nav-movil')) return;
     e.preventDefault();
@@ -95,3 +97,4 @@ export async function mostrarAvisoVencimiento() {
     mostrarPopupReactivar();
   }, true);
 }
+
