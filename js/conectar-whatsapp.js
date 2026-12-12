@@ -20,7 +20,14 @@ export async function cargarPanelWhatsApp() {
     const { data, error } = await supabase.functions.invoke('conectar-whatsapp', {
       body: { accion, ...extra },
     });
-    if (error) throw new Error(error.message || 'No se pudo hablar con el servidor.');
+    if (error) {
+      let mensaje = error.message || 'No se pudo hablar con el servidor.';
+      try {
+        const detalle = await error.context.json();
+        if (detalle && detalle.error) mensaje = detalle.error;
+      } catch (e) { /* se queda el mensaje general */ }
+      throw new Error(mensaje);
+    }
     if (data && data.error) throw new Error(data.error);
     return data;
   };
@@ -36,14 +43,25 @@ export async function cargarPanelWhatsApp() {
         <p class="text-sm font-semibold text-slate-700">¿Solo tienes tu teléfono?</p>
         <p class="text-xs text-slate-500 mb-2">Vincula con código: escribe tu número de WhatsApp y te damos un código de 8 letras para teclear en WhatsApp.</p>
         <div class="flex flex-wrap gap-2">
+          <select id="wa-lada-codigo" class="border rounded-lg px-2 py-2 text-sm">
+            <option value="52" selected>México +52</option>
+            <option value="57">Colombia +57</option>
+            <option value="54">Argentina +54</option>
+            <option value="56">Chile +56</option>
+            <option value="51">Perú +51</option>
+            <option value="593">Ecuador +593</option>
+            <option value="502">Guatemala +502</option>
+            <option value="34">España +34</option>
+            <option value="1">Estados Unidos +1</option>
+          </select>
           <input id="wa-numero-codigo" type="tel" inputmode="numeric" maxlength="15"
-            placeholder="Tu número a 10 dígitos"
-            class="border rounded-lg px-3 py-2 text-sm w-56">
+            placeholder="Tu número sin lada"
+            class="border rounded-lg px-3 py-2 text-sm w-52">
           <button id="btn-generar-codigo" class="bg-emerald-600 text-white font-semibold text-sm px-4 py-2 rounded-lg">Generar código</button>
         </div>
         <div id="wa-codigo-resultado" class="mt-2"></div>
       </div>
-      <div class="border-t pt-4">
+      <div id="wa-desvincular-zona" class="border-t pt-4" style="display:none">
         <button id="btn-desvincular-wa" class="bg-rose-600 text-white font-semibold text-sm px-4 py-2 rounded-lg">Desvincular WhatsApp</button>
         <p class="text-xs text-slate-500 mt-1">Cierra la sesión vinculada. El bot deja de contestar hasta volver a vincular.</p>
       </div>`;
@@ -70,6 +88,8 @@ export async function cargarPanelWhatsApp() {
   const mostrarEstado = (info) => {
     pararEspera();
     if (!info) return;
+    const zonaDesvincular = document.getElementById('wa-desvincular-zona');
+    if (zonaDesvincular) zonaDesvincular.style.display = info.state === 'open' ? '' : 'none';
     if (info.state === 'open') {
       const num = info.numero ? `Número conectado: ${info.numero}` : 'Número conectado no disponible.';
       let match = '';
@@ -104,16 +124,17 @@ export async function cargarPanelWhatsApp() {
   if (btnCodigo && !btnCodigo.dataset.bound) {
     btnCodigo.dataset.bound = 'true';
     btnCodigo.onclick = async () => {
+      const lada = document.getElementById('wa-lada-codigo').value;
       const numero = document.getElementById('wa-numero-codigo').value.replace(/\D/g, '');
-      if (numero.slice(-10).length !== 10) {
-        resultado.innerHTML = '<p class="text-xs text-rose-600">Escribe tu número de WhatsApp a 10 dígitos.</p>';
+      if (numero.length < 7) {
+        resultado.innerHTML = '<p class="text-xs text-rose-600">Escribe tu número de WhatsApp sin la lada.</p>';
         return;
       }
       resultado.innerHTML = '<p class="text-sm text-slate-500">Generando código...</p>';
       try {
         const info = await llamar('estado');
         if (info.state === 'open') { mostrarEstado(info); return; }
-        const res = await llamar('codigo', { numero });
+        const res = await llamar('codigo', { lada, numero });
         resultado.innerHTML = `
           <div class="flex flex-col gap-2 py-2">
             <p class="text-3xl font-bold tracking-widest text-slate-800">${res.pairingCode}</p>
