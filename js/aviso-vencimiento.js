@@ -16,30 +16,25 @@ function mostrarPopupReactivar() {
   fondo.id = 'popup-reactivar';
   fondo.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4';
   fondo.innerHTML = `
-    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-      <div class="bg-sky-700 text-white px-6 py-5">
-        <div class="text-xl font-bold">Tu bot de WhatsApp está apagado</div>
-        <div class="text-sm text-sky-100 mt-1">Tus pacientes y tus citas siguen aquí, esperándote.</div>
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl relative">
+      <button id="popup-reactivar-x" class="absolute top-3 right-4 text-white/80 text-xl leading-none">×</button>
+      <div class="bg-red-700 text-white px-6 py-5">
+        <div class="text-xl font-bold">Tu bot está apagado… y tus pacientes se están yendo</div>
+        <div class="text-sm text-red-100 mt-1">Cada paciente que te escribe y no recibe respuesta, agenda con otro dentista.</div>
       </div>
       <div class="px-6 py-5 text-slate-700">
-        <p class="mb-3">Reactiva tu cuenta y vuelve a trabajar hoy mismo:</p>
-        <ul class="text-sm space-y-1 mb-4">
-          <li>✓ Citas agendadas solas por WhatsApp</li>
-          <li>✓ Recordatorios automáticos a tus pacientes</li>
-          <li>✓ Agregar, editar y ver detalles sin límites</li>
-        </ul>
-        <button id="popup-reactivar-cerrar" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl">
+        <p class="mb-3">Un paciente que no llega es <strong>dinero perdido en tu sillón</strong>. Sin tu bot no hay citas automáticas ni recordatorios: vuelves a perseguir pacientes por teléfono.</p>
+        <p class="mb-4 text-sm">Tus pacientes y tus citas siguen aquí, esperándote. Reactiva hoy y tu bot vuelve a trabajar en minutos.</p>
+        <a href="https://wa.me/523325110628?text=${encodeURIComponent('Quiero reactivar mi cuenta de DentaBook')}"
+           target="_blank" rel="noopener"
+           class="block text-center w-full bg-emerald-600 text-white font-bold py-3 rounded-xl">
           Quiero reactivar mi cuenta
-        </button>
-        <button id="popup-reactivar-ahora-no" class="w-full text-slate-500 text-sm py-2 mt-1">
-          Ahora no, solo quiero ver
-        </button>
+        </a>
       </div>
     </div>`;
   document.body.appendChild(fondo);
   const cerrar = () => fondo.remove();
-  fondo.querySelector('#popup-reactivar-cerrar').addEventListener('click', cerrar);
-  fondo.querySelector('#popup-reactivar-ahora-no').addEventListener('click', cerrar);
+  fondo.querySelector('#popup-reactivar-x').addEventListener('click', cerrar);
   fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
 }
 
