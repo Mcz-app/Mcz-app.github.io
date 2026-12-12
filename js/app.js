@@ -14,6 +14,7 @@ import { cargarPanelFaqs } from './bot.js';
 import { cargarPanelWhatsApp } from './conectar-whatsapp.js';
 import { cargarPanelPerfil } from './perfil.js';
 import { mostrarAvisoVencimiento } from './aviso-vencimiento.js';
+import { inicializarGuiaQr } from './guia-qr.js';
 
 // Pone el nombre de LA clínica en el encabezado del panel.
 export async function aplicarNombreClinica() {
@@ -125,6 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
   verificarSesionActual((user) => {
     if (viewAuth) viewAuth.classList.add('hidden');
     if (viewApp) viewApp.classList.remove('hidden');
+    inicializarGuiaQr();
     inicializarNavegacionPaneles();
     inicializarCitas();
     aplicarNombreClinica();
@@ -133,9 +135,11 @@ document.addEventListener('DOMContentLoaded', () => {
   inicializarAutenticacion((user) => {
     if (viewAuth) viewAuth.classList.add('hidden');
     if (viewApp) viewApp.classList.remove('hidden');
+    inicializarGuiaQr();
     inicializarNavegacionPaneles();
     inicializarCitas();
     aplicarNombreClinica();
     mostrarAvisoVencimiento();
   });
 });
+
