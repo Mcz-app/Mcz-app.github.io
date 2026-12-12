@@ -113,11 +113,11 @@ async function cargarQrPropio() {
   const img = document.getElementById('guia-qr-imagen');
   if (!clinicaId || !caja) return;
   const { data } = await supabase
-    .from('configuracion_clinica')
-    .select('whatsapp_clinica')
-    .eq('clinica_id', clinicaId)
+    .from('clinicas')
+    .select('numero_whatsapp')
+    .eq('id', clinicaId)
     .maybeSingle();
-  const digitos = String(data?.whatsapp_clinica ?? '').replace(/\D/g, '');
+  const digitos = String(data?.numero_whatsapp ?? '').replace(/\D/g, '');
   if (!digitos) {
     caja.textContent = 'Pon el WhatsApp de tu consultorio en Datos del consultorio y aquí aparece tu enlace y tu QR.';
     return;
