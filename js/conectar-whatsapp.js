@@ -1,12 +1,8 @@
 // ==========================================
-// conectar-whatsapp.js — MÓDULO CONECTAR WHATSAPP (QR POR SUPABASE)
-// El navegador NUNCA habla con el gateway y NUNCA ve la llave.
-// El panel le pide el QR a Supabase (Edge Function conectar-whatsapp)
-// y Supabase habla con Evolution con la llave guardada en secretos.
-// La secretaria solo ve el botón y el QR. Sin F12, sin llaves.
-// Al abrir la sección se muestra si ya está conectado y si el número
-// coincide con el de Configuración. Al generar el QR, el panel espera
-// a que escaneen y avisa solo cuando queda conectado.
+// conectar-whatsapp.js — MÓDULO CONECTAR WHATSAPP
+// Tres caminos: QR, código por número (para quien solo tiene su
+// teléfono) y desvincular. El navegador nunca habla con el gateway
+// ni ve la llave: todo pasa por la función conectar-whatsapp.
 // ==========================================
 import { supabase } from './config.js';
 
@@ -17,35 +13,70 @@ export async function cargarPanelWhatsApp() {
 
   let timerEspera = null;
   const pararEspera = () => {
-    if (timerEspera) {
-      clearInterval(timerEspera);
-      timerEspera = null;
-    }
+    if (timerEspera) { clearInterval(timerEspera); timerEspera = null; }
   };
 
-  const llamar = async (accion) => {
+  const llamar = async (accion, extra = {}) => {
     const { data, error } = await supabase.functions.invoke('conectar-whatsapp', {
-      body: { accion },
+      body: { accion, ...extra },
     });
     if (error) throw new Error(error.message || 'No se pudo hablar con el servidor.');
     if (data && data.error) throw new Error(data.error);
     return data;
   };
 
+  // Controles de código y desvincular, creados una sola vez.
+  let zona = document.getElementById('wa-codigo-zona');
+  if (!zona) {
+    zona = document.createElement('div');
+    zona.id = 'wa-codigo-zona';
+    zona.className = 'mt-4 flex flex-col gap-3';
+    zona.innerHTML = `
+      <div class="border-t pt-4">
+        <p class="text-sm font-semibold text-slate-700">¿Solo tienes tu teléfono?</p>
+        <p class="text-xs text-slate-500 mb-2">Vincula con código: escribe tu número de WhatsApp y te damos un código de 8 letras para teclear en WhatsApp.</p>
+        <div class="flex flex-wrap gap-2">
+          <input id="wa-numero-codigo" type="tel" inputmode="numeric" maxlength="15"
+            placeholder="Tu número a 10 dígitos"
+            class="border rounded-lg px-3 py-2 text-sm w-56">
+          <button id="btn-generar-codigo" class="bg-emerald-600 text-white font-semibold text-sm px-4 py-2 rounded-lg">Generar código</button>
+        </div>
+        <div id="wa-codigo-resultado" class="mt-2"></div>
+      </div>
+      <div class="border-t pt-4">
+        <button id="btn-desvincular-wa" class="bg-rose-600 text-white font-semibold text-sm px-4 py-2 rounded-lg">Desvincular WhatsApp</button>
+        <p class="text-xs text-slate-500 mt-1">Cierra la sesión vinculada. El bot deja de contestar hasta volver a vincular.</p>
+      </div>`;
+    containerQR.parentElement.appendChild(zona);
+  }
+  const resultado = document.getElementById('wa-codigo-resultado');
+
+  const esperarConexion = () => {
+    pararEspera();
+    let intentos = 0;
+    timerEspera = setInterval(async () => {
+      intentos++;
+      try {
+        const st = await llamar('estado');
+        if (st.state === 'open') mostrarEstado(st);
+        else if (intentos >= 36) {
+          pararEspera();
+          resultado.innerHTML = '<p class="text-xs text-rose-600">No se detectó la conexión. Genera un código nuevo.</p>';
+        }
+      } catch (e) { pararEspera(); }
+    }, 5000);
+  };
+
   const mostrarEstado = (info) => {
     pararEspera();
     if (!info) return;
     if (info.state === 'open') {
-      const num = info.numero
-        ? `Número conectado: ${info.numero}`
-        : 'Número conectado no disponible.';
+      const num = info.numero ? `Número conectado: ${info.numero}` : 'Número conectado no disponible.';
       let match = '';
       if (info.coincide === true) {
-        match = '<p class="text-sm font-semibold text-emerald-600">✓ Coincide con el número de Configuración.</p>';
+        match = '<p class="text-sm font-semibold text-emerald-600">✓ Coincide con el número de Datos del consultorio.</p>';
       } else if (info.coincide === false) {
-        match = `<p class="text-sm font-semibold text-rose-600">✗ No coincide con el número de Configuración (${info.numeroConfigurado || 'sin número'}). Revisa el número en Configuración o escanea con el celular correcto.</p>`;
-      } else if (info.numeroConfigurado) {
-        match = '<p class="text-xs text-slate-500">Escribe el número de la clínica en Configuración para verificar que coincida.</p>';
+        match = `<p class="text-sm font-semibold text-rose-600">✗ No coincide con el número de Datos del consultorio (${info.numeroConfigurado || 'sin número'}).</p>`;
       }
       containerQR.innerHTML = `
         <div class="flex flex-col gap-2 py-2">
@@ -53,21 +84,63 @@ export async function cargarPanelWhatsApp() {
           <p class="text-sm text-slate-600">${num}</p>
           ${match}
         </div>`;
+      resultado.innerHTML = '';
     } else {
       containerQR.innerHTML = `
         <div class="flex flex-col gap-2 py-2">
           <p class="text-sm text-slate-600">WhatsApp no está conectado (${info.state}).</p>
-          <p class="text-xs text-slate-500">Dale a Generar QR y escanéalo con el celular de la clínica en WhatsApp (Dispositivos vinculados).</p>
+          <p class="text-xs text-slate-500">Genera el QR y escanéalo, o vincula con código si solo tienes tu teléfono.</p>
         </div>`;
     }
   };
 
-  // Al abrir la sección, muestra si ya está conectado.
   try {
-    const info = await llamar('estado');
-    mostrarEstado(info);
+    mostrarEstado(await llamar('estado'));
   } catch (err) {
     containerQR.innerHTML = `<div class="text-rose-600 text-xs">No se pudo revisar la conexión: ${err.message}</div>`;
+  }
+
+  const btnCodigo = document.getElementById('btn-generar-codigo');
+  if (btnCodigo && !btnCodigo.dataset.bound) {
+    btnCodigo.dataset.bound = 'true';
+    btnCodigo.onclick = async () => {
+      const numero = document.getElementById('wa-numero-codigo').value.replace(/\D/g, '');
+      if (numero.slice(-10).length !== 10) {
+        resultado.innerHTML = '<p class="text-xs text-rose-600">Escribe tu número de WhatsApp a 10 dígitos.</p>';
+        return;
+      }
+      resultado.innerHTML = '<p class="text-sm text-slate-500">Generando código...</p>';
+      try {
+        const info = await llamar('estado');
+        if (info.state === 'open') { mostrarEstado(info); return; }
+        const res = await llamar('codigo', { numero });
+        resultado.innerHTML = `
+          <div class="flex flex-col gap-2 py-2">
+            <p class="text-3xl font-bold tracking-widest text-slate-800">${res.pairingCode}</p>
+            <p class="text-xs text-slate-500">En tu WhatsApp: Dispositivos vinculados → Vincular un dispositivo → Vincular con número de teléfono, y escribe este código. Vence en unos minutos.</p>
+            <p class="text-xs text-slate-400">Esperando que lo escribas...</p>
+          </div>`;
+        esperarConexion();
+      } catch (err) {
+        resultado.innerHTML = `<p class="text-xs text-rose-600">Error generando el código: ${err.message}</p>`;
+      }
+    };
+  }
+
+  const btnDesvincular = document.getElementById('btn-desvincular-wa');
+  if (btnDesvincular && !btnDesvincular.dataset.bound) {
+    btnDesvincular.dataset.bound = 'true';
+    btnDesvincular.onclick = async () => {
+      if (!confirm('¿Desvincular WhatsApp? El bot dejará de contestar hasta volver a vincular.')) return;
+      pararEspera();
+      try {
+        await llamar('desvincular');
+        resultado.innerHTML = '<p class="text-sm font-semibold text-slate-700">WhatsApp desvinculado.</p>';
+        mostrarEstado(await llamar('estado'));
+      } catch (err) {
+        resultado.innerHTML = `<p class="text-xs text-rose-600">Error al desvincular: ${err.message}</p>`;
+      }
+    };
   }
 
   if (btnGenQR && !btnGenQR.dataset.bound) {
@@ -77,10 +150,7 @@ export async function cargarPanelWhatsApp() {
       containerQR.innerHTML = '<div class="text-slate-500 text-sm py-4">Generando código QR...</div>';
       try {
         const info = await llamar('estado');
-        if (info.state === 'open') {
-          mostrarEstado(info);
-          return;
-        }
+        if (info.state === 'open') { mostrarEstado(info); return; }
         const res = await llamar('qr');
         const src = res.qr
           ? (String(res.qr).startsWith('data:') ? res.qr : `data:image/png;base64,${res.qr}`)
@@ -92,28 +162,10 @@ export async function cargarPanelWhatsApp() {
               <p class="text-xs text-slate-500 text-center">Escanea este código QR con el celular de la clínica en WhatsApp (Dispositivos vinculados &gt; Vincular dispositivo).</p>
               <p class="text-xs text-slate-400">Esperando que escanees...</p>
             </div>`;
-        } else if (res.code) {
-          containerQR.innerHTML = `<div class="text-sm font-semibold text-sky-700">Código de vinculación: ${res.code}</div>`;
+          esperarConexion();
         } else {
           containerQR.innerHTML = '<div class="text-sm text-emerald-600 font-medium">¡Instancia ya conectada o lista!</div>';
-          return;
         }
-        // Espera a que escaneen: revisa el estado cada 5 segundos, hasta 2 minutos.
-        let intentos = 0;
-        timerEspera = setInterval(async () => {
-          intentos++;
-          try {
-            const st = await llamar('estado');
-            if (st.state === 'open') {
-              mostrarEstado(st);
-            } else if (intentos >= 24) {
-              pararEspera();
-              containerQR.innerHTML += '<p class="text-xs text-rose-600">No se detectó la conexión. Vuelve a generar el QR.</p>';
-            }
-          } catch (e) {
-            pararEspera();
-          }
-        }, 5000);
       } catch (err) {
         containerQR.innerHTML = `<div class="text-rose-600 text-xs">Error generando el QR: ${err.message}</div>`;
       }
