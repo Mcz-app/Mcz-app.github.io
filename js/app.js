@@ -13,12 +13,9 @@ import { cargarPanelConfiguracion } from './configuracion.js';
 import { cargarPanelFaqs } from './bot.js';
 import { cargarPanelWhatsApp } from './conectar-whatsapp.js';
 import { cargarPanelPerfil } from './perfil.js';
-
+import { mostrarAvisoVencimiento } from './aviso-vencimiento.js';
 
 // Pone el nombre de LA clínica en el encabezado del panel.
-// Si María se registra, el panel dice "Consultorio María", no "Consultorio Dental".
-// El nombre sale de Datos del consultorio; si está vacío, usa el de la
-// cuenta (tabla clinicas); si tampoco hay, queda el genérico.
 export async function aplicarNombreClinica() {
   const clinicaId = await obtenerClinicaId();
   let nombre = 'Consultorio Dental';
@@ -58,7 +55,6 @@ export function mostrarSeccion(targetId) {
   panels.forEach(p => p.classList.add('hidden'));
   const activePanel = document.getElementById(targetId);
   if (activePanel) activePanel.classList.remove('hidden');
-
   if (targetId === 'panel-citas') inicializarCitas();
   if (targetId === 'panel-pacientes') inicializarPanelPacientes();
   if (targetId === 'panel-servicios') cargarPanelServicios();
@@ -66,34 +62,26 @@ export function mostrarSeccion(targetId) {
   if (targetId === 'panel-faqs') cargarPanelFaqs();
   if (targetId === 'panel-whatsapp') cargarPanelWhatsApp();
   if (targetId === 'panel-perfil') cargarPanelPerfil();
-
-  // Activo en la barra de abajo (solo celular): el botón de la sección abierta.
   document.querySelectorAll('#nav-movil .nav-movil').forEach(b => {
     const activo = b.getAttribute('data-target') === targetId;
     b.classList.toggle('text-sky-600', activo);
     b.classList.toggle('font-bold', activo);
     b.classList.toggle('text-slate-500', !activo);
   });
-
   cerrarMenusMovil();
 }
 
 export function inicializarNavegacionPaneles() {
   const tabs = document.querySelectorAll('.nav-tab');
-
   tabs.forEach(tab => {
     tab.onclick = (e) => {
       e.preventDefault();
       const targetId = tab.getAttribute('data-target');
-
       tabs.forEach(t => t.classList.remove('bg-sky-700', 'font-bold'));
       tab.classList.add('bg-sky-700', 'font-bold');
-
       mostrarSeccion(targetId);
     };
   });
-
-  // Botones del menú de abajo, de la hoja Tú y de la hamburguesa (celular).
   document.querySelectorAll('.nav-movil').forEach(btn => {
     btn.onclick = (e) => {
       e.preventDefault();
@@ -113,7 +101,6 @@ export function inicializarMenusMovil() {
   if (btnCerrarTu) btnCerrarTu.onclick = cerrarMenusMovil;
   const fondoTu = document.getElementById('fondo-menu-tu');
   if (fondoTu) fondoTu.onclick = cerrarMenusMovil;
-
   const btnMenu = document.getElementById('btn-menu-movil');
   if (btnMenu) btnMenu.onclick = () => {
     document.getElementById('menu-movil')?.classList.remove('hidden');
@@ -123,8 +110,6 @@ export function inicializarMenusMovil() {
   if (btnCerrarMenu) btnCerrarMenu.onclick = cerrarMenusMovil;
   const fondoMenu = document.getElementById('fondo-menu-movil');
   if (fondoMenu) fondoMenu.onclick = cerrarMenusMovil;
-
-  // Cerrar Sesión desde la hoja Tú o la hamburguesa usa el mismo botón de siempre.
   const salir = () => document.getElementById('btn-logout')?.click();
   const btnLogoutTu = document.getElementById('btn-logout-tu');
   if (btnLogoutTu) btnLogoutTu.onclick = salir;
@@ -136,25 +121,21 @@ export function inicializarMenusMovil() {
 document.addEventListener('DOMContentLoaded', () => {
   const viewAuth = document.getElementById('view-auth');
   const viewApp = document.getElementById('view-app');
-
-  // Menús del celular (barra de abajo, hoja Tú, hamburguesa).
   inicializarMenusMovil();
-
-  // Verificar si ya hay sesión activa
   verificarSesionActual((user) => {
     if (viewAuth) viewAuth.classList.add('hidden');
     if (viewApp) viewApp.classList.remove('hidden');
     inicializarNavegacionPaneles();
     inicializarCitas();
     aplicarNombreClinica();
+    mostrarAvisoVencimiento();
   });
-
-  // Inicializar flujo de autenticación
   inicializarAutenticacion((user) => {
     if (viewAuth) viewAuth.classList.add('hidden');
     if (viewApp) viewApp.classList.remove('hidden');
     inicializarNavegacionPaneles();
     inicializarCitas();
     aplicarNombreClinica();
+    mostrarAvisoVencimiento();
   });
 });
