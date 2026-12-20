@@ -76,7 +76,10 @@ export async function agregarCita(pacienteId, fechaStr, horaStr, servicioId) {
         fecha: fechaHoraIso,
         estado: 'pendiente',
         servicio_id: servicioId,
-        clinica_id: clinicaId
+        clinica_id: clinicaId,
+        // Resultados: la agendó la secretaria desde el panel.
+        origen: 'secretaria',
+        canal: 'directo'
       }])
       .select();
 
@@ -97,9 +100,13 @@ export async function actualizarEstadoCita(citaId, nuevoEstado) {
     const clinicaId = await obtenerClinicaId();
     if (!clinicaId) return null;
 
+    // Resultados: confirmar o cancelar desde el panel es manual.
+    const cambios = { estado: nuevoEstado };
+    if (nuevoEstado === 'confirmado') cambios.confirmacion_origen = 'manual';
+    if (nuevoEstado === 'cancelado') cambios.cancelacion_origen = 'manual';
     const { data, error } = await supabase
       .from('citas')
-      .update({ estado: nuevoEstado })
+      .update(cambios)
       .eq('id', citaId)
       .eq('clinica_id', clinicaId)
       .select();

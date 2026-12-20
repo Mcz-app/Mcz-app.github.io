@@ -53,4 +53,3 @@ export function inicializarDetalleVertical() {
   const btnCerrar = document.getElementById('btn-cerrar-modal-paciente');
   if (btnCerrar) btnCerrar.addEventListener('click', cerrarDetalle);
 }
-

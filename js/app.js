@@ -16,6 +16,10 @@ import { cargarPanelPerfil } from './perfil.js';
 import { mostrarAvisoVencimiento } from './aviso-vencimiento.js';
 import { inicializarGuiaQr } from './guia-qr.js';
 import { inicializarDetalleVertical } from './detalle-vertical.js';
+import { inicializarCitasDia } from './citas-dia.js';
+import { inicializarResultados } from './resultados.js';
+import { inicializarMenuGrupos } from './menu-grupos.js';
+import { inicializarInstrucciones } from './instrucciones.js';
 
 // Pone el nombre de LA clínica en el encabezado del panel.
 export async function aplicarNombreClinica() {
@@ -57,7 +61,7 @@ export function mostrarSeccion(targetId) {
   panels.forEach(p => p.classList.add('hidden'));
   const activePanel = document.getElementById(targetId);
   if (activePanel) activePanel.classList.remove('hidden');
-  if (targetId === 'panel-citas') inicializarCitas();
+  if (targetId === 'panel-citas') { inicializarCitas(); inicializarCitasDia(); }
   if (targetId === 'panel-pacientes') inicializarPanelPacientes();
   if (targetId === 'panel-servicios') cargarPanelServicios();
   if (targetId === 'panel-config') cargarPanelConfiguracion();
@@ -128,9 +132,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (viewAuth) viewAuth.classList.add('hidden');
     if (viewApp) viewApp.classList.remove('hidden');
     inicializarGuiaQr();
+    inicializarInstrucciones();
+    inicializarResultados();
+    inicializarMenuGrupos();
     inicializarDetalleVertical();
     inicializarNavegacionPaneles();
     inicializarCitas();
+    inicializarCitasDia();
     aplicarNombreClinica();
     mostrarAvisoVencimiento();
   });
@@ -138,9 +146,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (viewAuth) viewAuth.classList.add('hidden');
     if (viewApp) viewApp.classList.remove('hidden');
     inicializarGuiaQr();
+    inicializarInstrucciones();
+    inicializarResultados();
+    inicializarMenuGrupos();
     inicializarDetalleVertical();
     inicializarNavegacionPaneles();
     inicializarCitas();
+    inicializarCitasDia();
     aplicarNombreClinica();
     mostrarAvisoVencimiento();
   });

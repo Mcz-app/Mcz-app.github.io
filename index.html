@@ -14,6 +14,17 @@
   <meta name="theme-color" content="#0284c7">
   <!-- Tailwind CSS para diseño adaptable (móvil y PC) -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+  /* Pestañas como las de WhatsApp: una sola fila que se desliza
+     con el dedo, nunca amontonadas en varias filas. */
+  .tabs-deslizantes {
+    display: flex; gap: .5rem; overflow-x: auto; flex-wrap: nowrap;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .tabs-deslizantes::-webkit-scrollbar { display: none; }
+  .tabs-deslizantes > * { flex: 0 0 auto; white-space: nowrap; }
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
   <!-- Notificaciones globales (siempre visible, fuera de las vistas) -->
@@ -667,6 +678,7 @@
       });
     }
   </script>
-  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="./js/app.js"></script>
+  <script src="js/legal.js"></script>
 </body>
 </html>

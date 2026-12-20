@@ -87,7 +87,17 @@ export function inicializarAutenticacion(onLoginSuccess) {
 
       const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
       if (error) {
-        avisar(`Error al iniciar sesión: ${error.message}`, 'error');
+        console.error('Error al iniciar sesión:', error);
+        const detalle = (error.message || '').toLowerCase();
+        if (detalle.includes('banned')) {
+          avisar('Tu cuenta está suspendida. Contáctanos para reactivarla.', 'error');
+        } else if (detalle.includes('invalid login credentials')) {
+          avisar('Correo o contraseña incorrectos.', 'error');
+        } else if (detalle.includes('email not confirmed')) {
+          avisar('Primero confirma tu cuenta desde el correo que te enviamos.', 'error');
+        } else {
+          avisar('No se pudo iniciar sesión. Inténtalo de nuevo.', 'error');
+        }
         return;
       }
       avisar('¡Bienvenido al consultorio!', 'success');
@@ -95,7 +105,8 @@ export function inicializarAutenticacion(onLoginSuccess) {
     };
   }
 
-  // 2. Registrar Cuenta (Crea usuario en Auth y fila en clinicas con 3 meses de prueba gratis.
+  // 2. Registrar Cuenta (Crea usuario en Auth y fila en clinicas con 14 días de prueba gratis.
+  // El mes de validación de los primeros 20 lo extiende FEGA en el super-admin, no aquí.
   // También crea el paquete inicial de la clínica: servicios, respuestas del bot y configuración.)
   async function registrarDentista() {
     try {
@@ -129,7 +140,12 @@ export function inicializarAutenticacion(onLoginSuccess) {
       if (user) {
         const fechaActual = new Date();
         const finPrueba = new Date();
-        finPrueba.setMonth(finPrueba.getMonth() + 3);
+        finPrueba.setDate(finPrueba.getDate() + 14);
+
+        // Enlace especial de validación: si el registro llegó con
+        // invitación, viaja en la fila y la base decide (30 días y marca
+        // si el código es correcto y aún no van 20; si no, 14 días normal).
+        const invitacion = new URLSearchParams(window.location.search).get('invitacion');
 
         const { data: clinica, error: insertError } = await supabase.from('clinicas').insert([{
           auth_user_id: user.id,
@@ -137,7 +153,8 @@ export function inicializarAutenticacion(onLoginSuccess) {
           nombre_clinica: 'Mi Consultorio Dental',
           estado: 'prueba_gratis',
           fecha_registro: fechaActual.toISOString(),
-          fin_prueba_gratis: finPrueba.toISOString()
+          fin_prueba_gratis: finPrueba.toISOString(),
+          invitacion: invitacion || null
         }]).select().single();
 
         if (insertError) {
