@@ -8,7 +8,7 @@
 // casilla de aceptación en los formularios de registro.
 // ==========================================
 (function () {
-  var URL_LEGAL = 'https://mcz-app.github.io/legal.html';
+  var URL_LEGAL = 'https://dentabook.clicmena.com/legal.html';
   var TEXTO = '⚖️ Términos y privacidad';
 
   function enlace(clases) {

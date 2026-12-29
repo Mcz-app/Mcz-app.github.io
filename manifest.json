@@ -1,7 +1,7 @@
 {
   "name": "Consultorio Dental PWA",
   "short_name": "DentistaPWA",
-  "start_url": "/",
+  "start_url": "/app.html",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0284c7",

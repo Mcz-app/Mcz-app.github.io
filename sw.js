@@ -1,6 +1,6 @@
 // Service Worker - Consultorio Dental PWA
 // La página y el código siempre se piden a la red: nunca más página vieja en caché.
-const CACHE_NAME = 'consultorio-v2';
+const CACHE_NAME = 'consultorio-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
